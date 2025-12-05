@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Streszczanie ze zdjęcia</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body { font-family: Arial; max-width: 800px; margin: auto; padding: 20px; }
+    #preview { max-width: 100%; margin-top: 10px; display: none; }
+    .box { padding: 15px; border: 1px solid #ccc; border-radius: 8px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+<h1>📘 Streszczanie zdjęcia (AI)</h1>
+
+<input type="file" id="file" accept="image/*"><br>
+<img id="preview">
+
+<div class="box">
+  <h3>Wydobyty tekst:</h3>
+  <pre id="extracted"></pre>
+</div>
+
+<div class="box">
+  <h3>Streszczenie AI:</h3>
+  <pre id="summary"></pre>
+</div>
+
+<script>
+const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const extracted = document.getElementById("extracted");
+const summary = document.getElementById("summary");
+
+fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+
+    extracted.textContent = "Przetwarzanie obrazu...";
+    summary.textContent = "";
+
+    // OCR Tesseract
+    const result = await Tesseract.recognize(file, "pol", {
+        logger: m => console.log(m)
+    });
+
+    const text = result.data.text;
+    extracted.textContent = text;
+
+    summary.textContent = "Generowanie streszczenia...";
+
+    // --- AI summary ---
+    const apiKey = "TUTAJ_WSTAW_SWÓJ_OPENAI_API_KEY";
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + apiKey
+        },
+        body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [
+                { role: "system", content: "Streszczaj krótko i jasno." },
+                { role: "user", content: text }
+            ]
+        })
+    });
+
+    const data = await response.json();
+    summary.textContent = data.choices?.[0]?.message?.content || "Błąd w odpowiedzi AI.";
+});
+</script>
+
+</body>
+</html>
